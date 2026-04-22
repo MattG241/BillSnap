@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#1F6FEB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BillSnap" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>BillSnap</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1>BillSnap</h1>
+    <div class="topbar-actions">
+      <button id="export-btn" class="icon-btn" aria-label="Export CSV" title="Export CSV">⬇</button>
+      <button id="settings-btn" class="icon-btn" aria-label="Settings" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="permission-card" class="alert-card hidden">
+      <div>
+        <strong>Turn on reminders</strong>
+        <p>Get notified when bills are due.</p>
+      </div>
+      <button id="enable-notifications">Enable</button>
+    </div>
+
+    <section id="summary" class="summary hidden"></section>
+
+    <section id="toolbar" class="toolbar hidden">
+      <div class="search">
+        <input id="search" type="search" placeholder="Search bills…" />
+      </div>
+      <div id="category-filter" class="chips"></div>
+    </section>
+
+    <section id="bill-list" class="bill-list"></section>
+
+    <div id="empty-state" class="empty hidden">
+      <div class="empty-icon">🧾</div>
+      <h2>No bills yet</h2>
+      <p>Tap <strong>+ Add bill</strong> to scan your first one.</p>
+    </div>
+  </main>
+
+  <button id="add-btn" class="fab" aria-label="Add bill">+ Add bill</button>
+
+  <!-- Add sheet -->
+  <div id="add-sheet" class="sheet hidden" aria-hidden="true">
+    <div class="sheet-backdrop" data-dismiss></div>
+    <div class="sheet-panel">
+      <h2>Add a bill</h2>
+      <label class="sheet-option">
+        <input type="file" id="scan-input" accept="image/*" capture="environment" hidden />
+        <div class="sheet-option-inner" id="scan-option">
+          <div class="sheet-option-icon">📷</div>
+          <div>
+            <div class="sheet-option-title">Scan a bill</div>
+            <div class="sheet-option-sub">Take a photo and we'll read the total + due date</div>
+          </div>
+        </div>
+      </label>
+      <button class="sheet-option" id="manual-option">
+        <div class="sheet-option-inner">
+          <div class="sheet-option-icon">✏️</div>
+          <div>
+            <div class="sheet-option-title">Enter manually</div>
+            <div class="sheet-option-sub">Type in the details yourself</div>
+          </div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Edit dialog -->
+  <div id="edit-dialog" class="dialog hidden" aria-hidden="true">
+    <div class="dialog-backdrop" data-dismiss></div>
+    <div class="dialog-panel">
+      <header class="dialog-header">
+        <button id="edit-back" class="icon-btn" aria-label="Back">←</button>
+        <h2 id="edit-title">New bill</h2>
+        <button id="edit-delete" class="icon-btn hidden" aria-label="Delete">🗑</button>
+      </header>
+
+      <div class="dialog-body">
+        <div id="ocr-progress" class="ocr-progress hidden">
+          <div class="spinner"></div>
+          <div>
+            <div>Reading your bill…</div>
+            <progress id="ocr-progress-bar" max="100" value="0"></progress>
+          </div>
+        </div>
+
+        <img id="edit-image" class="edit-image hidden" alt="Captured bill" />
+
+        <label class="field">
+          <span>Title</span>
+          <input id="field-title" type="text" placeholder="e.g. Electricity" />
+        </label>
+
+        <label class="field">
+          <span>Amount</span>
+          <input id="field-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+        </label>
+
+        <label class="field">
+          <span>Due date</span>
+          <input id="field-due" type="date" />
+        </label>
+
+        <label class="field">
+          <span>Category</span>
+          <select id="field-category">
+            <option value="">None</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Repeats</span>
+          <select id="field-recurrence">
+            <option value="none">One-time</option>
+            <option value="weekly">Weekly</option>
+            <option value="fortnightly">Fortnightly</option>
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span>Remind me before due</span>
+          <div id="field-reminders" class="chips chips-selectable"></div>
+        </div>
+
+        <label class="field">
+          <span>Notes</span>
+          <textarea id="field-notes" rows="3"></textarea>
+        </label>
+
+        <details id="raw-text-details" class="raw-text hidden">
+          <summary>Raw scanned text</summary>
+          <pre id="raw-text"></pre>
+        </details>
+      </div>
+
+      <footer class="dialog-footer">
+        <button id="edit-save" class="primary">Save bill</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Settings dialog -->
+  <div id="settings-dialog" class="dialog hidden" aria-hidden="true">
+    <div class="dialog-backdrop" data-dismiss></div>
+    <div class="dialog-panel">
+      <header class="dialog-header">
+        <button class="icon-btn" data-dismiss aria-label="Back">←</button>
+        <h2>Settings</h2>
+        <span></span>
+      </header>
+      <div class="dialog-body">
+        <label class="field">
+          <span>Daily reminder time</span>
+          <input id="setting-time" type="time" value="09:00" />
+        </label>
+        <div class="field">
+          <span>Notifications</span>
+          <div id="notif-status" class="help"></div>
+          <button id="test-notification" class="secondary">Send test notification</button>
+        </div>
+        <div class="field">
+          <span>Install</span>
+          <div class="help">
+            For best results, tap your browser's menu and choose <strong>Add to Home Screen</strong>.
+            That lets BillSnap work offline and (on Android) fire reminders in the background.
+          </div>
+          <button id="install-pwa" class="secondary hidden">Install BillSnap</button>
+        </div>
+        <div class="field">
+          <span>Data</span>
+          <button id="export-btn-2" class="secondary">Export CSV</button>
+          <button id="clear-data" class="danger">Erase all bills</button>
+        </div>
+        <div class="field help small">
+          BillSnap stores everything on this device. No accounts, no servers.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
