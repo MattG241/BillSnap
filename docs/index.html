@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BillSnap" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>BillSnap</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1>BillSnap</h1>
+    <div class="topbar-actions">
+      <button id="export-btn" class="icon-btn" aria-label="Export CSV" title="Export CSV">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button id="settings-btn" class="icon-btn" aria-label="Settings" title="Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="permission-card" class="alert-card hidden">
+      <div class="alert-card-body">
+        <div class="alert-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <div>
+          <strong>Turn on reminders</strong>
+          <p>Get notified when bills are due.</p>
+        </div>
+      </div>
+      <button id="enable-notifications">Enable</button>
+    </div>
+
+    <section id="summary" class="summary hidden"></section>
+
+    <section id="toolbar" class="toolbar hidden">
+      <div class="search">
+        <span class="search-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input id="search" type="search" placeholder="Search bills" />
+      </div>
+      <div id="category-filter" class="chips"></div>
+    </section>
+
+    <section id="bill-list" class="bill-list"></section>
+
+    <div id="empty-state" class="empty hidden">
+      <div class="empty-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16a1 1 0 0 1 1 1v18l-4-2-3 2-3-2-3 2-4-2V3a1 1 0 0 1 1-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      </div>
+      <h2>No bills yet</h2>
+      <p>Tap Add bill to scan your first one.</p>
+    </div>
+  </main>
+
+  <button id="add-btn" class="fab" aria-label="Add bill">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Add bill</span>
+  </button>
+
+  <!-- Add sheet -->
+  <div id="add-sheet" class="sheet hidden" aria-hidden="true">
+    <div class="sheet-backdrop" data-dismiss></div>
+    <div class="sheet-panel">
+      <div class="sheet-grab"></div>
+      <h2>Add a bill</h2>
+      <label class="sheet-option">
+        <input type="file" id="scan-input" accept="image/*" capture="environment" hidden />
+        <div class="sheet-option-inner" id="scan-option">
+          <div class="sheet-option-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <div>
+            <div class="sheet-option-title">Scan a bill</div>
+            <div class="sheet-option-sub">Take a photo — we read the amount and due date</div>
+          </div>
+        </div>
+      </label>
+      <button class="sheet-option" id="manual-option">
+        <div class="sheet-option-inner">
+          <div class="sheet-option-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <div>
+            <div class="sheet-option-title">Enter manually</div>
+            <div class="sheet-option-sub">Type the details yourself</div>
+          </div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Edit dialog -->
+  <div id="edit-dialog" class="dialog hidden" aria-hidden="true">
+    <div class="dialog-backdrop" data-dismiss></div>
+    <div class="dialog-panel">
+      <header class="dialog-header">
+        <button id="edit-back" class="icon-btn" aria-label="Back">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <h2 id="edit-title">New bill</h2>
+        <button id="edit-delete" class="icon-btn hidden" aria-label="Delete">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <div id="ocr-progress" class="ocr-progress hidden">
+          <div class="spinner"></div>
+          <div class="ocr-text">
+            Reading the bill…
+            <progress id="ocr-progress-bar" max="100" value="0"></progress>
+          </div>
+        </div>
+
+        <img id="edit-image" class="edit-image hidden" alt="Captured bill" />
+
+        <label class="field">
+          <span>Title</span>
+          <input id="field-title" type="text" placeholder="e.g. Electricity" />
+        </label>
+
+        <label class="field">
+          <span>Amount</span>
+          <input id="field-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+        </label>
+
+        <label class="field">
+          <span>Due date</span>
+          <input id="field-due" type="date" />
+        </label>
+
+        <label class="field">
+          <span>Category</span>
+          <select id="field-category">
+            <option value="">None</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Repeats</span>
+          <select id="field-recurrence">
+            <option value="none">One-time</option>
+            <option value="weekly">Weekly</option>
+            <option value="fortnightly">Fortnightly</option>
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span>Remind me before due</span>
+          <div id="field-reminders" class="chips chips-selectable"></div>
+        </div>
+
+        <label class="field">
+          <span>Notes</span>
+          <textarea id="field-notes" rows="3"></textarea>
+        </label>
+
+        <details id="raw-text-details" class="raw-text hidden">
+          <summary>Raw scanned text</summary>
+          <pre id="raw-text"></pre>
+        </details>
+      </div>
+
+      <footer class="dialog-footer">
+        <button id="edit-save" class="primary">Save bill</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Settings dialog -->
+  <div id="settings-dialog" class="dialog hidden" aria-hidden="true">
+    <div class="dialog-backdrop" data-dismiss></div>
+    <div class="dialog-panel">
+      <header class="dialog-header">
+        <button class="icon-btn" data-dismiss aria-label="Back">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <h2>Settings</h2>
+        <span></span>
+      </header>
+      <div class="dialog-body">
+        <label class="field">
+          <span>Currency</span>
+          <select id="setting-currency">
+            <option value="AUD">AUD — Australian dollar</option>
+            <option value="USD">USD — US dollar</option>
+            <option value="NZD">NZD — New Zealand dollar</option>
+            <option value="CAD">CAD — Canadian dollar</option>
+            <option value="SGD">SGD — Singapore dollar</option>
+            <option value="HKD">HKD — Hong Kong dollar</option>
+            <option value="GBP">GBP — British pound</option>
+            <option value="EUR">EUR — Euro</option>
+            <option value="JPY">JPY — Japanese yen</option>
+            <option value="INR">INR — Indian rupee</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Daily reminder time</span>
+          <input id="setting-time" type="time" value="09:00" />
+        </label>
+
+        <div class="field">
+          <span>Notifications</span>
+          <div id="notif-status" class="help"></div>
+          <div class="button-row">
+            <button id="test-notification" class="secondary">Send test notification</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Install</span>
+          <div class="help">
+            For best results, open your browser's menu and choose <strong>Add to Home Screen</strong>.
+            That lets BillSnap work offline and — on Android — fire reminders in the background.
+          </div>
+          <div class="button-row">
+            <button id="install-pwa" class="secondary hidden">Install BillSnap</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Data</span>
+          <div class="button-row">
+            <button id="export-btn-2" class="secondary">Export CSV</button>
+          </div>
+          <button id="clear-data" class="danger">Erase all bills</button>
+        </div>
+
+        <div class="field help small">
+          BillSnap stores everything on this device. No accounts, no servers.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
