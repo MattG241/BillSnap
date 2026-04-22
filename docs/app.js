@@ -9,6 +9,15 @@ const DEFAULT_CATEGORIES = ['Utilities', 'Rent', 'Internet', 'Phone', 'Insurance
 const DEFAULT_REMINDER_DAYS = [7, 3, 1, 0];
 const ALL_REMINDER_DAYS = [14, 7, 3, 1, 0];
 
+// Inline SVG icons — single source of truth for rendered strings.
+const ICONS = {
+  receipt: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16a1 1 0 0 1 1 1v18l-4-2-3 2-3-2-3 2-4-2V3a1 1 0 0 1 1-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>`,
+  check: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  clock: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  trash: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  repeat: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+};
+
 // ----------------------- storage -----------------------
 const load = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -17,7 +26,8 @@ const load = (key, fallback) => {
 const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 let bills = load(STORAGE_KEY, []);
-let settings = load(SETTINGS_KEY, { reminderTime: '09:00' });
+let settings = load(SETTINGS_KEY, { reminderTime: '09:00', currency: 'AUD' });
+if (!settings.currency) settings.currency = 'AUD';
 let notified = load(NOTIFIED_KEY, {});
 
 const persistBills = () => save(STORAGE_KEY, bills);
@@ -57,18 +67,15 @@ const advanceDate = (iso, recurrence) => {
   }
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const fmtCurrency = (cents) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency: guessCurrency() })
-    .format((cents ?? 0) / 100);
-function guessCurrency() {
-  const locale = Intl.DateTimeFormat().resolvedOptions().locale || 'en-US';
-  if (locale.includes('AU')) return 'AUD';
-  if (locale.includes('GB')) return 'GBP';
-  if (locale.includes('CA')) return 'CAD';
-  if (locale.includes('NZ')) return 'NZD';
-  if (locale.includes('EU') || /^(de|fr|es|it|nl|pt)/.test(locale)) return 'EUR';
-  return 'USD';
-}
+const fmtCurrency = (cents) => {
+  const code = settings.currency || 'AUD';
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: code })
+      .format((cents ?? 0) / 100);
+  } catch {
+    return `$${((cents ?? 0) / 100).toFixed(2)}`;
+  }
+};
 const fmtDateShort = (iso) => {
   const d = isoToDate(iso);
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -295,12 +302,12 @@ function renderSummary(summaryEl) {
   const monthLabel = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
   summaryEl.innerHTML = `
-    <div class="label">${monthLabel}</div>
-    <div class="big-amount">${fmtCurrency(due)}</div>
-    <div class="sub">due this month</div>
+    <div class="summary-label">${monthLabel}</div>
+    <div class="summary-amount">${fmtCurrency(due)}</div>
+    <div class="summary-sub">due this month</div>
     <div class="pills">
-      <span class="pill pill-success">Paid ${fmtCurrency(paid)}</span>
-      ${overdue > 0 ? `<span class="pill pill-danger">Overdue ${fmtCurrency(overdue)}</span>` : ''}
+      <span class="pill pill-success"><span class="pill-dot"></span>Paid ${fmtCurrency(paid)}</span>
+      ${overdue > 0 ? `<span class="pill pill-danger"><span class="pill-dot"></span>Overdue ${fmtCurrency(overdue)}</span>` : ''}
     </div>
   `;
 }
@@ -356,7 +363,10 @@ function renderList(listEl) {
 
   listEl.querySelectorAll('[data-bill-id]').forEach(row => {
     const id = row.dataset.billId;
-    row.querySelector('.bill-open').onclick = () => openEdit(id);
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.bill-actions')) return;
+      openEdit(id);
+    });
     const payBtn = row.querySelector('.bill-pay');
     const snoozeBtn = row.querySelector('.bill-snooze');
     const delBtn = row.querySelector('.bill-del');
@@ -370,42 +380,35 @@ function renderBillRow(b) {
   const today = todayISO();
   const days = daysBetween(today, b.dueDate);
   const status = b.isPaid ? 'paid' : days < 0 ? 'overdue' : days <= 1 ? 'urgent' : days <= 7 ? 'soon' : 'later';
-  const color = {
-    paid: 'var(--success)',
-    overdue: 'var(--danger)',
-    urgent: 'var(--warning)',
-    soon: 'var(--tertiary)',
-    later: 'var(--primary)',
-  }[status];
 
   const meta = b.isPaid
     ? 'Paid'
     : days < 0
-      ? `Overdue by ${-days}d • ${fmtDateShort(b.dueDate)}`
+      ? `Overdue by ${-days} day${days === -1 ? '' : 's'} · ${fmtDateShort(b.dueDate)}`
       : days === 0
-        ? `Due today • ${fmtDateShort(b.dueDate)}`
+        ? `Due today · ${fmtDateShort(b.dueDate)}`
         : days === 1
-          ? `Due tomorrow • ${fmtDateShort(b.dueDate)}`
-          : `In ${days}d • ${fmtDateShort(b.dueDate)}`;
+          ? `Due tomorrow · ${fmtDateShort(b.dueDate)}`
+          : `In ${days} days · ${fmtDateShort(b.dueDate)}`;
+
+  const metaFull = b.category ? `${meta} · ${escapeHtml(b.category)}` : escapeHtml(meta);
+  const recurring = b.recurrence && b.recurrence !== 'none';
 
   return `
-    <div class="bill" data-bill-id="${b.id}">
-      <div class="bill-open" style="display:contents">
-        <div class="bill-icon" style="background: color-mix(in srgb, ${color} 15%, transparent); color: ${color};">🧾</div>
-        <div class="bill-content">
-          <div class="bill-title-row">
-            <div class="bill-title">${escapeHtml(b.title)}</div>
-            ${b.recurrence && b.recurrence !== 'none' ? `<span class="bill-recur">↻</span>` : ''}
-          </div>
-          <div class="bill-meta">${escapeHtml(meta)}${b.category ? ' • ' + escapeHtml(b.category) : ''}</div>
+    <div class="bill" data-bill-id="${b.id}" data-status="${status}">
+      <div class="bill-main">
+        <div class="bill-title-row">
+          <div class="bill-title">${escapeHtml(b.title)}</div>
+          ${recurring ? `<span class="bill-recur" title="Repeats">${ICONS.repeat}</span>` : ''}
         </div>
-        <div class="bill-right">
-          <div class="bill-amount">${fmtCurrency(b.amountCents)}</div>
-          <div class="bill-actions">
-            ${b.isPaid ? '' : `<button class="icon-btn bill-pay" title="Mark paid" style="color: var(--success);">✓</button>`}
-            ${b.isPaid ? '' : `<button class="icon-btn bill-snooze" title="Snooze 1 day">⏰</button>`}
-            <button class="icon-btn bill-del" title="Delete" style="color: var(--danger);">🗑</button>
-          </div>
+        <div class="bill-meta">${metaFull}</div>
+      </div>
+      <div class="bill-side">
+        <div class="bill-amount">${fmtCurrency(b.amountCents)}</div>
+        <div class="bill-actions">
+          ${b.isPaid ? '' : `<button class="icon-btn pay-btn bill-pay" title="Mark paid" aria-label="Mark paid">${ICONS.check}</button>`}
+          ${b.isPaid ? '' : `<button class="icon-btn bill-snooze" title="Snooze 1 day" aria-label="Snooze">${ICONS.clock}</button>`}
+          <button class="icon-btn del-btn bill-del" title="Delete" aria-label="Delete">${ICONS.trash}</button>
         </div>
       </div>
     </div>
@@ -849,6 +852,13 @@ function init() {
     settings.reminderTime = e.target.value;
     persistSettings();
     showToast('Reminder time saved');
+  });
+  el('#setting-currency').value = settings.currency || 'AUD';
+  el('#setting-currency').addEventListener('change', (e) => {
+    settings.currency = e.target.value;
+    persistSettings();
+    render();
+    showToast(`Currency set to ${settings.currency}`);
   });
   el('#test-notification').onclick = async () => {
     const ok = await requestNotificationPermission();
